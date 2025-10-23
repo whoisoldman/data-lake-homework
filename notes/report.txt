@@ -1,0 +1,5 @@
+Архитектура: Lambda (Speed + Batch).
+Speed: MQTT (Mosquitto) → Benthos → ClickHouse.
+Batch: Benthos → MinIO (сырой JSON).
+Выбор альтернатив: Mosquitto вместо Kafka; MinIO вместо S3/HDFS; Benthos вместо Spark/Flink; ClickHouse вместо Hadoop+Hive.
+Проверка: данные в ClickHouse есть; JSON в MinIO (raw/telemetry/...). 

@@ -1,0 +1,45 @@
+logger:
+  level: INFO
+
+input:
+  mqtt:
+    urls: [ "tcp://mosquitto:1883" ]
+    topics: [ "telemetry/#" ]
+    client_id: benthos-consumer
+
+pipeline:
+  processors:
+    - bloblang: |
+        root = {
+          "ts": now().format_timestamp("2006-01-02 15:04:05","UTC"),
+          "vehicle_id": this.vehicle_id.or("v-unknown"),
+          "lat": this.lat,
+          "lon": this.lon,
+          "speed_kmh": this.speed_kmh,
+          "parcels_left": this.parcels_left
+        }
+
+output:
+  broker:
+    pattern: fan_out
+    outputs:
+      - http_client:
+          url: "http://clickhouse:8123/?database=logistics&query=INSERT%20INTO%20telemetry%20FORMAT%20JSONEachRow"
+          verb: POST
+          headers:
+            Content-Type: application/json
+            X-ClickHouse-User: demo
+            X-ClickHouse-Key: demo123
+          timeout: 10s
+          retries: 3
+          retry_period: 1s
+          max_retry_backoff: 5s
+      - aws_s3:
+          bucket: raw
+          path: 'telemetry/%Y/%m/%d/%H/%uuid.json'
+          region: us-east-1
+          endpoint: http://minio:9000
+          force_path_style_urls: true
+          credentials:
+            id: ${MINIO_ACCESS_KEY}
+            secret: ${MINIO_SECRET_KEY}

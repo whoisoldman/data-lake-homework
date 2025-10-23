@@ -1,0 +1,55 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports: [ "1883:1883" ]
+    volumes:
+      - ./config/mosquitto:/mosquitto/config
+      - mosq-data:/mosquitto/data
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports: [ "9000:9000", "9001:9001" ]
+    volumes:
+      - minio-data:/data
+
+  mc:
+    image: minio/mc:latest
+    depends_on: [ minio ]
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    volumes:
+      - ./config/mc/entrypoint.sh:/entrypoint.sh
+    entrypoint: ["/bin/sh","/entrypoint.sh"]
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    environment:
+      CLICKHOUSE_USER: demo
+      CLICKHOUSE_PASSWORD: demo123
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports: [ "8123:8123", "9009:9000" ]
+    volumes:
+      - ch-data:/var/lib/clickhouse
+      - ./config/clickhouse/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  benthos:
+    image: jeffail/benthos:4
+    depends_on: [ mosquitto, minio, mc, clickhouse ]
+    environment:
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin123
+    volumes:
+      - ./config/benthos/benthos.yaml:/benthos.yaml
+
+    command: [ "-c", "/benthos.yaml" ]
+    restart: unless-stopped
+
+volumes:
+  mosq-data:
+  minio-data:
+  ch-data:
