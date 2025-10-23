@@ -61,7 +61,9 @@ data-lake-homework/
 ├── requirements.txt                # Python-зависимости
 ├── .gitignore
 ├── README.md                       # Документация (текущий файл)
-└── notes/report.txt                # Краткий отчёт по архитектуре
+└── notes/                          # Краткий отчёт по архитектуре
+    ├── architecture.pn
+    └── report.txt
 ```
 ---
 
